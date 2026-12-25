@@ -12,7 +12,7 @@ function drawSchoolBackground() {
   ctx.fillRect(0, GROUND_Y, canvas.width, 4);
 
   const step = 360;
-  const shift = (frame * 3.5) % step;
+  const shift = bgOffset % step;
 
   for (let x = -shift; x < canvas.width + step; x += step) {
     // Потолочная лампа
