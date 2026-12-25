@@ -242,22 +242,7 @@ function drawSchoolBackground() {
   ctx.fillStyle = '#f6e58d'; ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
   ctx.fillStyle = '#f9ca24'; ctx.fillRect(0, GROUND_Y, canvas.width, 8);
 }
-function drawCharacters() {
-  const rb = student.grounded ? Math.sin(frame * 0.35) * 4 : 0;
-  ctx.save();
-  if (student.stumbleTimer > 0 && Math.floor(frame / 3) % 2 === 0) ctx.globalAlpha = 0.5;
-  ctx.fillStyle = '#eb4d4b'; ctx.fillRect(student.x - 10, student.y + 16 + rb, 14, student.h * 0.45);
-  ctx.fillStyle = '#22a6b3'; ctx.fillRect(student.x, student.y + 14 + rb, student.w, student.h - 14);
-  ctx.fillStyle = '#ffbe76'; ctx.beginPath(); ctx.arc(student.x + 24, student.y + 10 + rb, 14, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#2f3640'; ctx.beginPath(); ctx.arc(student.x + 22, student.y + 6 + rb, 14, Math.PI, 0); ctx.fill();
-  ctx.restore();
 
-  const tb = Math.sin(frame * 0.4) * 5;
-  ctx.fillStyle = '#30336b'; ctx.fillRect(teacher.x, teacher.y + 20 + tb, teacher.w, teacher.h - 20);
-  ctx.fillStyle = '#ffbe76'; ctx.beginPath(); ctx.arc(teacher.x + 28, teacher.y + 12 + tb, 15, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#130f40'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(teacher.x + 24, teacher.y + 6 + tb); ctx.lineTo(teacher.x + 36, teacher.y + 11 + tb); ctx.stroke();
-  ctx.strokeStyle = '#badc58'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(teacher.x + teacher.w, teacher.y + 42 + tb); ctx.lineTo(teacher.x + teacher.w + 32, teacher.y + 22 + tb); ctx.stroke();
-}
 
 function drawEntities() {
   for (const o of obstacles) {
@@ -294,7 +279,12 @@ function gameOver() {
   startBtn.textContent = 'ЗАНОВО'; overlay.style.display = 'flex';
 }
 
-drawSchoolBackground(); drawCharacters();
+</script>
+<script src="js/characters.js"></script>
+<script>
+  drawSchoolBackground();
+  drawCharacters();
 </script>
 </body>
 </html>
+
