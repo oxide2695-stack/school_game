@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Побег от учителя 2D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #1e272e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    font-family: sans-serif;
+    overflow: hidden;
+    color: #fff;
+  }
+  #gameContainer {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    aspect-ratio: 16 / 9;
+    background: #f5f6fa;
+    border: 4px solid #2f3640;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui {
+    position: absolute;
+    top: 15px; left: 20px; right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 20px;
+    font-weight: bold;
+    color: #2f3640;
+    text-shadow: 1px 1px 0 #fff;
+    pointer-events: none;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(30, 39, 46, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 { font-size: 32px; margin-bottom: 10px; color: #ffdd59; }
+  p { font-size: 16px; margin-bottom: 20px; color: #d2dae2; max-width: 500px; }
+  button {
+    padding: 12px 32px;
+    font-size: 18px;
+    font-weight: bold;
+    background: #0be881;
+    color: #1e272e;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #mobileControls {
+    position: absolute;
+    bottom: 15px; left: 20px; right: 20px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .ctrl-btn {
+    pointer-events: auto;
+    background: rgba(47, 54, 64, 0.5);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 50%;
+    width: 64px; height: 64px;
+    font-size: 13px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas" width="900" height="506"></canvas>
+  <div id="ui">
+    <div>Очки: <span id="scoreText">0</span></div>
+    <div>Рекорд: <span id="bestText">0</span></div>
+  </div>
+  <div id="mobileControls">
+    <div class="ctrl-btn" id="btnSlide">ПОДКАТ</div>
+    <div class="ctrl-btn" id="btnJump">ПРЫЖОК</div>
+  </div>
+  <div id="overlay">
+    <h1 id="titleText">ПОБЕГ ОТ УЧИТЕЛЯ</h1>
+    <p id="descText">Прыгай через парты и делай подкат под журналами!</p>
+    <button id="startBtn">БЕЖАТЬ!</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+const scoreText = document.getElementById('scoreText');
+const bestText = document.getElementById('bestText');
+const titleText = document.getElementById('titleText');
+const descText = document.getElementById('descText');
+
+const GROUND_Y = 410;
+let gameActive = false, score = 0, speed = 6, frame = 0, bgOffset = 0;
+let bestScore = localStorage.getItem('schoolRunBest') || 0;
+bestText.textContent = bestScore;
+
+const student = { x: 240, y: GROUND_Y - 70, w: 40, h: 70, vy: 0, gravity: 0.75, jumpForce: -14.5, grounded: true, sliding: false, slideTimer: 0, stumbleTimer: 0 };
+const teacher = { x: 70, targetX: 70, y: GROUND_Y - 82, w: 46, h: 82 };
+let obstacles = [], bonuses = [];
+function resetGame() {
+  score = 0; speed = 6.5; frame = 0;
+  obstacles = []; bonuses = [];
+  student.y = GROUND_Y - 70; student.h = 70; student.vy = 0;
+  student.grounded = true; student.sliding = false; student.stumbleTimer = 0;
+  teacher.x = 70; teacher.targetX = 70;
+  gameActive = true;
+  overlay.style.display = 'none';
+  requestAnimationFrame(loop);
+}
+
+function jump() {
+  if (gameActive && student.grounded) {
+    student.vy = student.jumpForce;
+    student.grounded = false;
+    endSlide();
+  }
+}
+
+function startSlide() {
+  if (gameActive && !student.sliding) {
+    student.sliding = true;
+    student.slideTimer = 35;
+    student.h = 38;
+    if (student.grounded) student.y = GROUND_Y - 38;
+  }
+}
+
+function endSlide() {
+  if (student.sliding) {
+    student.sliding = false;
+    student.h = 70;
+    if (student.grounded) student.y = GROUND_Y - 70;
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') jump();
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') startSlide();
+});
+
+document.getElementById('btnJump').addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
+document.getElementById('btnSlide').addEventListener('touchstart', (e) => { e.preventDefault(); startSlide(); });
+document.getElementById('btnJump').addEventListener('mousedown', jump);
+document.getElementById('btnSlide').addEventListener('mousedown', startSlide);
+startBtn.addEventListener('click', resetGame);
+function spawnEntities() {
+  if (frame % Math.max(55, Math.floor(105 - speed * 3)) === 0) {
+    const type = Math.random();
+    if (type < 0.55) {
+      obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 45, w: 55, h: 45, kind: 'desk', passed: false });
+    } else if (type < 0.85) {
+      obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 78, w: 42, h: 28, kind: 'book', passed: false });
+    } else {
+      obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 62, w: 40, h: 62, kind: 'books', passed: false });
+    }
+  }
+  if (frame % 140 === 0) {
+    bonuses.push({
+      x: canvas.width + 40,
+      y: GROUND_Y - (Math.random() < 0.5 ? 45 : 115),
+      r: 14,
+      kind: Math.random() < 0.35 ? 'coffee' : 'note'
+    });
+  }
+}
+
+function update() {
+  frame++; speed += 0.0018;
+  bgOffset = (bgOffset + speed * 0.6) % 180;
+
+  if (!student.grounded) {
+    student.vy += student.gravity;
+    student.y += student.vy;
+    if (student.y >= GROUND_Y - student.h) {
+      student.y = GROUND_Y - student.h; student.vy = 0; student.grounded = true;
+    }
+  }
+  if (student.sliding && --student.slideTimer <= 0) endSlide();
+  if (student.stumbleTimer > 0) student.stumbleTimer--;
+
+  teacher.x += (teacher.targetX - teacher.x) * 0.08;
+  if (teacher.targetX > 70) teacher.targetX -= 0.04;
+  spawnEntities();
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    o.x -= o.kind === 'book' ? speed * 1.25 : speed;
+    if (student.x < o.x + o.w - 6 && student.x + student.w - 6 > o.x && student.y < o.y + o.h - 4 && student.y + student.h - 4 > o.y) {
+      obstacles.splice(i, 1);
+      student.stumbleTimer = 25;
+      teacher.targetX += 85;
+      if (teacher.targetX >= student.x - 25) { gameOver(); return; }
+      continue;
+    }
+    if (!o.passed && o.x + o.w < student.x) { o.passed = true; score += 10; }
+    if (o.x + o.w < -50) obstacles.splice(i, 1);
+  }
+
+  for (let i = bonuses.length - 1; i >= 0; i--) {
+    const b = bonuses[i];
+    b.x -= speed;
+    if (Math.hypot((student.x + student.w / 2) - b.x, (student.y + student.h / 2) - b.y) < b.r + 24) {
+      score += b.kind === 'coffee' ? 30 : 50;
+      if (b.kind === 'coffee') teacher.targetX = Math.max(45, teacher.targetX - 45);
+      bonuses.splice(i, 1);
+      continue;
+    }
+    if (b.x < -30) bonuses.splice(i, 1);
+  }
+  if (frame % 10 === 0) score++;
+  scoreText.textContent = score;
+}
+
+function drawSchoolBackground() {
+  ctx.fillStyle = '#dff9fb'; ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+  ctx.fillStyle = '#95afc0'; ctx.fillRect(0, GROUND_Y - 120, canvas.width, 120);
+  for (let x = -bgOffset; x < canvas.width + 180; x += 180) {
+    ctx.fillStyle = '#c7ecee'; ctx.fillRect(x + 20, 60, 90, 130);
+    ctx.strokeStyle = '#535c68'; ctx.lineWidth = 4; ctx.strokeRect(x + 20, 60, 90, 130);
+    ctx.fillStyle = '#686de0'; ctx.fillRect(x + 130, GROUND_Y - 165, 42, 165);
+    ctx.strokeStyle = '#30336b'; ctx.lineWidth = 2; ctx.strokeRect(x + 130, GROUND_Y - 165, 42, 165);
+  }
+  ctx.fillStyle = '#f6e58d'; ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+  ctx.fillStyle = '#f9ca24'; ctx.fillRect(0, GROUND_Y, canvas.width, 8);
+}
+function drawCharacters() {
+  const rb = student.grounded ? Math.sin(frame * 0.35) * 4 : 0;
+  ctx.save();
+  if (student.stumbleTimer > 0 && Math.floor(frame / 3) % 2 === 0) ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#eb4d4b'; ctx.fillRect(student.x - 10, student.y + 16 + rb, 14, student.h * 0.45);
+  ctx.fillStyle = '#22a6b3'; ctx.fillRect(student.x, student.y + 14 + rb, student.w, student.h - 14);
+  ctx.fillStyle = '#ffbe76'; ctx.beginPath(); ctx.arc(student.x + 24, student.y + 10 + rb, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2f3640'; ctx.beginPath(); ctx.arc(student.x + 22, student.y + 6 + rb, 14, Math.PI, 0); ctx.fill();
+  ctx.restore();
+
+  const tb = Math.sin(frame * 0.4) * 5;
+  ctx.fillStyle = '#30336b'; ctx.fillRect(teacher.x, teacher.y + 20 + tb, teacher.w, teacher.h - 20);
+  ctx.fillStyle = '#ffbe76'; ctx.beginPath(); ctx.arc(teacher.x + 28, teacher.y + 12 + tb, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#130f40'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(teacher.x + 24, teacher.y + 6 + tb); ctx.lineTo(teacher.x + 36, teacher.y + 11 + tb); ctx.stroke();
+  ctx.strokeStyle = '#badc58'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(teacher.x + teacher.w, teacher.y + 42 + tb); ctx.lineTo(teacher.x + teacher.w + 32, teacher.y + 22 + tb); ctx.stroke();
+}
+
+function drawEntities() {
+  for (const o of obstacles) {
+    if (o.kind === 'desk') {
+      ctx.fillStyle = '#e17055'; ctx.fillRect(o.x, o.y, o.w, 10);
+      ctx.fillStyle = '#636e72'; ctx.fillRect(o.x + 6, o.y + 10, 6, o.h - 10); ctx.fillRect(o.x + o.w - 12, o.y + 10, 6, o.h - 10);
+    } else if (o.kind === 'book') {
+      ctx.fillStyle = '#d63031'; ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = '#fff'; ctx.fillRect(o.x + 6, o.y + 6, o.w - 12, 6);
+    } else {
+      ctx.fillStyle = '#0984e3'; ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = '#fdcb6e'; ctx.fillRect(o.x, o.y + 20, o.w, 18);
+    }
+  }
+  for (const b of bonuses) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = b.kind === 'coffee' ? '#6F4E37' : '#ffeaa7'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#2d3436'; ctx.stroke();
+  }
+}
+
+function loop() {
+  if (!gameActive) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  update(); drawSchoolBackground(); drawEntities(); drawCharacters();
+  requestAnimationFrame(loop);
+}
+
+function gameOver() {
+  gameActive = false;
+  if (score > bestScore) { bestScore = score; localStorage.setItem('schoolRunBest', bestScore); bestText.textContent = bestScore; }
+  titleText.textContent = 'ПОЙМАН! ДВА В ЖУРНАЛ!';
+  descText.textContent = `Ты набрал ${score} очков. Попробуешь убежать ещё раз?`;
+  startBtn.textContent = 'ЗАНОВО'; overlay.style.display = 'flex';
+}
+
+drawSchoolBackground(); drawCharacters();
+</script>
+</body>
+</html>
