@@ -7,78 +7,51 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
-    background: #1e272e;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    font-family: sans-serif;
-    overflow: hidden;
-    color: #fff;
+    background: #1e272e; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; height: 100vh;
+    font-family: sans-serif; overflow: hidden; color: #fff;
   }
   #gameContainer {
-    position: relative;
-    width: 100%;
-    max-width: 900px;
-    aspect-ratio: 16 / 9;
-    background: #f5f6fa;
-    border: 4px solid #2f3640;
-    border-radius: 12px;
-    overflow: hidden;
+    position: relative; width: 100%; max-width: 900px; aspect-ratio: 16 / 9;
+    background: #f5f6fa; border: 4px solid #2f3640; border-radius: 12px; overflow: hidden;
   }
   canvas { display: block; width: 100%; height: 100%; }
   #ui {
-    position: absolute;
-    top: 15px; left: 20px; right: 20px;
-    display: flex;
-    justify-content: space-between;
-    font-size: 20px;
-    font-weight: bold;
-    color: #2f3640;
-    text-shadow: 1px 1px 0 #fff;
-    pointer-events: none;
+    position: absolute; top: 15px; left: 20px; right: 20px;
+    display: flex; justify-content: space-between;
+    font-size: 20px; font-weight: bold; color: #2f3640;
+    text-shadow: 1px 1px 0 #fff; pointer-events: none;
   }
   #overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(30, 39, 46, 0.85);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 20px;
+    position: absolute; inset: 0; background: rgba(30, 39, 46, 0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; z-index: 10;
   }
   h1 { font-size: 32px; margin-bottom: 10px; color: #ffdd59; }
   p { font-size: 16px; margin-bottom: 20px; color: #d2dae2; max-width: 500px; }
   button {
-    padding: 12px 32px;
-    font-size: 18px;
-    font-weight: bold;
-    background: #0be881;
-    color: #1e272e;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
+    padding: 12px 32px; font-size: 18px; font-weight: bold;
+    background: #0be881; color: #1e272e; border: none; border-radius: 8px; cursor: pointer;
   }
-  #mobileControls {
-    position: absolute;
-    bottom: 15px; left: 20px; right: 20px;
-    display: flex;
-    justify-content: space-between;
-    pointer-events: none;
+  #speedBox {
+    position: absolute; bottom: 16px; left: 18px;
+    background: rgba(47, 54, 64, 0.65); padding: 8px 14px;
+    border-radius: 12px; border: 2px solid rgba(255,255,255,0.5);
+    display: flex; flex-direction: column; gap: 4px; z-index: 5;
+  }
+  #speedBox label { font-size: 12px; font-weight: bold; color: #fff; }
+  #speedSlider { width: 135px; accent-color: #0be881; cursor: pointer; }
+  #rightControls {
+    position: absolute; bottom: 16px; right: 18px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5;
   }
   .ctrl-btn {
-    pointer-events: auto;
-    background: rgba(47, 54, 64, 0.5);
-    color: #fff;
-    border: 2px solid rgba(255,255,255,0.6);
-    border-radius: 50%;
-    width: 64px; height: 64px;
-    font-size: 13px; font-weight: bold;
-    display: flex; align-items: center; justify-content: center;
+    background: rgba(47, 54, 64, 0.55); color: #fff;
+    border: 2px solid rgba(255,255,255,0.7); border-radius: 50%;
+    font-weight: bold; display: flex; align-items: center; justify-content: center;
   }
+  #btnSlide { width: 62px; height: 62px; font-size: 12px; }
+  #btnJump { width: 84px; height: 84px; font-size: 15px; background: rgba(11, 232, 129, 0.55); }
 </style>
 </head>
 <body>
@@ -88,13 +61,17 @@
     <div>Очки: <span id="scoreText">0</span></div>
     <div>Рекорд: <span id="bestText">0</span></div>
   </div>
-  <div id="mobileControls">
+  <div id="speedBox">
+    <label for="speedSlider">Скорость: <span id="speedVal">1.0x</span></label>
+    <input type="range" id="speedSlider" min="0.6" max="2.2" step="0.1" value="1.0">
+  </div>
+  <div id="rightControls">
     <div class="ctrl-btn" id="btnSlide">ПОДКАТ</div>
     <div class="ctrl-btn" id="btnJump">ПРЫЖОК</div>
   </div>
   <div id="overlay">
     <h1 id="titleText">ПОБЕГ ОТ УЧИТЕЛЯ</h1>
-    <p id="descText">Прыгай через парты и делай подкат под журналами!</p>
+    <p id="descText">Убегай от ножниц! Справа прыжок и подкат, слева — скорость погони.</p>
     <button id="startBtn">БЕЖАТЬ!</button>
   </div>
 </div>
@@ -108,92 +85,81 @@ const scoreText = document.getElementById('scoreText');
 const bestText = document.getElementById('bestText');
 const titleText = document.getElementById('titleText');
 const descText = document.getElementById('descText');
-
+const speedSlider = document.getElementById('speedSlider');
+const speedVal = document.getElementById('speedVal');
 const GROUND_Y = 410;
-let gameActive = false, score = 0, speed = 6, frame = 0, bgOffset = 0;
+let gameActive = false, score = 0, baseSpeed = 6.5, speedMult = 1.0, speed = 6.5, frame = 0, bgOffset = 0;
 let bestScore = localStorage.getItem('schoolRunBest') || 0;
 bestText.textContent = bestScore;
 
 const student = { x: 240, y: GROUND_Y - 70, w: 40, h: 70, vy: 0, gravity: 0.75, jumpForce: -14.5, grounded: true, sliding: false, slideTimer: 0, stumbleTimer: 0 };
 const teacher = { x: 70, targetX: 70, y: GROUND_Y - 82, w: 46, h: 82 };
 let obstacles = [], bonuses = [];
+
+speedSlider.addEventListener('input', () => {
+  speedMult = parseFloat(speedSlider.value);
+  speedVal.textContent = speedMult.toFixed(1) + 'x';
+});
+
 function resetGame() {
-  score = 0; speed = 6.5; frame = 0;
+  score = 0; baseSpeed = 6.5; frame = 0;
   obstacles = []; bonuses = [];
   student.y = GROUND_Y - 70; student.h = 70; student.vy = 0;
   student.grounded = true; student.sliding = false; student.stumbleTimer = 0;
   teacher.x = 70; teacher.targetX = 70;
-  gameActive = true;
-  overlay.style.display = 'none';
+  gameActive = true; overlay.style.display = 'none';
   requestAnimationFrame(loop);
 }
 
 function jump() {
   if (gameActive && student.grounded) {
-    student.vy = student.jumpForce;
-    student.grounded = false;
-    endSlide();
+    student.vy = student.jumpForce; student.grounded = false; endSlide();
   }
 }
 
 function startSlide() {
   if (gameActive && !student.sliding) {
-    student.sliding = true;
-    student.slideTimer = 35;
-    student.h = 38;
+    student.sliding = true; student.slideTimer = 35; student.h = 38;
     if (student.grounded) student.y = GROUND_Y - 38;
   }
 }
 
 function endSlide() {
   if (student.sliding) {
-    student.sliding = false;
-    student.h = 70;
+    student.sliding = false; student.h = 70;
     if (student.grounded) student.y = GROUND_Y - 70;
   }
 }
-
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') jump();
   if (e.code === 'ArrowDown' || e.code === 'KeyS') startSlide();
 });
-
 document.getElementById('btnJump').addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
 document.getElementById('btnSlide').addEventListener('touchstart', (e) => { e.preventDefault(); startSlide(); });
 document.getElementById('btnJump').addEventListener('mousedown', jump);
 document.getElementById('btnSlide').addEventListener('mousedown', startSlide);
 startBtn.addEventListener('click', resetGame);
+
 function spawnEntities() {
-  if (frame % Math.max(55, Math.floor(105 - speed * 3)) === 0) {
+  if (frame % Math.max(45, Math.floor(105 - speed * 3)) === 0) {
     const type = Math.random();
-    if (type < 0.55) {
-      obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 45, w: 55, h: 45, kind: 'desk', passed: false });
-    } else if (type < 0.85) {
-      obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 78, w: 42, h: 28, kind: 'book', passed: false });
-    } else {
-      obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 62, w: 40, h: 62, kind: 'books', passed: false });
-    }
+    if (type < 0.55) obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 45, w: 55, h: 45, kind: 'desk', passed: false });
+    else if (type < 0.85) obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 78, w: 42, h: 28, kind: 'book', passed: false });
+    else obstacles.push({ x: canvas.width + 20, y: GROUND_Y - 62, w: 40, h: 62, kind: 'books', passed: false });
   }
   if (frame % 140 === 0) {
-    bonuses.push({
-      x: canvas.width + 40,
-      y: GROUND_Y - (Math.random() < 0.5 ? 45 : 115),
-      r: 14,
-      kind: Math.random() < 0.35 ? 'coffee' : 'note'
-    });
+    bonuses.push({ x: canvas.width + 40, y: GROUND_Y - (Math.random() < 0.5 ? 45 : 115), r: 14, kind: Math.random() < 0.35 ? 'coffee' : 'note' });
   }
 }
 
 function update() {
-  frame++; speed += 0.0018;
-  bgOffset = (bgOffset + speed * 0.6) % 180;
+  frame++; baseSpeed += 0.0015;
+  speed = baseSpeed * speedMult;
+  bgOffset = (bgOffset + speed * 0.55) % 360;
 
   if (!student.grounded) {
-    student.vy += student.gravity;
-    student.y += student.vy;
-    if (student.y >= GROUND_Y - student.h) {
-      student.y = GROUND_Y - student.h; student.vy = 0; student.grounded = true;
-    }
+    student.vy += student.gravity; student.y += student.vy;
+    if (student.y >= GROUND_Y - student.h) { student.y = GROUND_Y - student.h; student.vy = 0; student.grounded = true; }
   }
   if (student.sliding && --student.slideTimer <= 0) endSlide();
   if (student.stumbleTimer > 0) student.stumbleTimer--;
@@ -205,31 +171,25 @@ function update() {
     const o = obstacles[i];
     o.x -= o.kind === 'book' ? speed * 1.25 : speed;
     if (student.x < o.x + o.w - 6 && student.x + student.w - 6 > o.x && student.y < o.y + o.h - 4 && student.y + student.h - 4 > o.y) {
-      obstacles.splice(i, 1);
-      student.stumbleTimer = 25;
-      teacher.targetX += 85;
+      obstacles.splice(i, 1); student.stumbleTimer = 25; teacher.targetX += 85;
       if (teacher.targetX >= student.x - 25) { gameOver(); return; }
       continue;
     }
     if (!o.passed && o.x + o.w < student.x) { o.passed = true; score += 10; }
     if (o.x + o.w < -50) obstacles.splice(i, 1);
   }
-
   for (let i = bonuses.length - 1; i >= 0; i--) {
-    const b = bonuses[i];
-    b.x -= speed;
+    const b = bonuses[i]; b.x -= speed;
     if (Math.hypot((student.x + student.w / 2) - b.x, (student.y + student.h / 2) - b.y) < b.r + 24) {
       score += b.kind === 'coffee' ? 30 : 50;
       if (b.kind === 'coffee') teacher.targetX = Math.max(45, teacher.targetX - 45);
-      bonuses.splice(i, 1);
-      continue;
+      bonuses.splice(i, 1); continue;
     }
     if (b.x < -30) bonuses.splice(i, 1);
   }
   if (frame % 10 === 0) score++;
   scoreText.textContent = score;
 }
-
 
 function drawEntities() {
   for (const o of obstacles) {
@@ -261,11 +221,10 @@ function loop() {
 function gameOver() {
   gameActive = false;
   if (score > bestScore) { bestScore = score; localStorage.setItem('schoolRunBest', bestScore); bestText.textContent = bestScore; }
-  titleText.textContent = 'ПОЙМАН! ДВА В ЖУРНАЛ!';
+  titleText.textContent = 'ПОЙМАН! ПОРА К ПАРИКМАХЕРУ!';
   descText.textContent = `Ты набрал ${score} очков. Попробуешь убежать ещё раз?`;
   startBtn.textContent = 'ЗАНОВО'; overlay.style.display = 'flex';
 }
-
 </script>
 <script src="js/background.js"></script>
 <script src="js/characters.js"></script>
