@@ -22,10 +22,14 @@
     font-size: 20px; font-weight: bold; color: #2f3640;
     text-shadow: 1px 1px 0 #fff; pointer-events: none;
   }
-  #overlay {
-    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12);
+
+   #overlay {
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.15);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    text-align: center; padding: 22px 20px 30px; z-index: 10;
+    text-align: center; padding: 18px 20px 24px; z-index: 20;
+  }
+  #titleBox { background: rgba(30, 39, 46, 0.85); padding: 8px 20px; border-radius: 12px; }
+ 
   }
   #titleBox { background: rgba(30, 39, 46, 0.85); padding: 10px 24px; border-radius: 12px; }
  
@@ -66,13 +70,13 @@
   <div id="speedBox">
     <label for="speedSlider">Скорость: <span id="speedVal">1.0x</span></label>
     <input type="range" id="speedSlider" min="0.6" max="2.2" step="0.1" value="1.0">
-  </div>
-  <div id="rightControls">
-    <div class="ctrl-btn" id="btnSlide">ПОДКАТ</div>
-    <div class="ctrl-btn" id="btnJump">ПРЫЖОК</div>
-  <div id="overlay">
+    <div id="overlay">
     <div id="titleBox">
-      <h1 id="titleText">ПОБЕГ ОТ УЧИТЕЛЯ</h1>
+      <h1 id="titleText" style="font-size:24px;margin-bottom:4px;">ПОБЕГ ОТ УЧИТЕЛЯ</h1>
+      <p id="descText" style="font-size:14px;margin-bottom:0;">Учительница хочет тебя подстричь! Жми старт и беги!</p>
+    </div>
+    <button id="startBtn" style="box-shadow: 0 6px 15px rgba(0,0,0,0.4);">БЕЖАТЬ!</button>
+    </div>
       <p id="descText" style="margin-bottom:0;">Учительница хочет тебя подстричь! Жми старт и беги!</p>
     </div>
     <button id="startBtn">БЕЖАТЬ!</button>
