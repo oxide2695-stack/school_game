@@ -23,10 +23,12 @@
     text-shadow: 1px 1px 0 #fff; pointer-events: none;
   }
   #overlay {
-    position: absolute; inset: 0; background: rgba(30, 39, 46, 0.85);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 20px; z-index: 10;
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    text-align: center; padding: 22px 20px 30px; z-index: 10;
   }
+  #titleBox { background: rgba(30, 39, 46, 0.85); padding: 10px 24px; border-radius: 12px; }
+ 
   h1 { font-size: 32px; margin-bottom: 10px; color: #ffdd59; }
   p { font-size: 16px; margin-bottom: 20px; color: #d2dae2; max-width: 500px; }
   button {
@@ -68,10 +70,11 @@
   <div id="rightControls">
     <div class="ctrl-btn" id="btnSlide">ПОДКАТ</div>
     <div class="ctrl-btn" id="btnJump">ПРЫЖОК</div>
-  </div>
   <div id="overlay">
-    <h1 id="titleText">ПОБЕГ ОТ УЧИТЕЛЯ</h1>
-    <p id="descText">Убегай от ножниц! Справа прыжок и подкат, слева — скорость погони.</p>
+    <div id="titleBox">
+      <h1 id="titleText">ПОБЕГ ОТ УЧИТЕЛЯ</h1>
+      <p id="descText" style="margin-bottom:0;">Учительница хочет тебя подстричь! Жми старт и беги!</p>
+    </div>
     <button id="startBtn">БЕЖАТЬ!</button>
   </div>
 </div>
@@ -228,9 +231,26 @@ function gameOver() {
 </script>
 <script src="js/background.js"></script>
 <script src="js/characters.js"></script>
+<script src="js/lobby.js"></script>
 <script>
-  drawSchoolBackground();
-  drawCharacters();
+  const speedBox = document.getElementById('speedBox');
+  const rightControls = document.getElementById('rightControls');
+  speedBox.style.display = 'none';
+  rightControls.style.display = 'none';
+
+  startBtn.addEventListener('click', () => {
+    speedBox.style.display = 'flex';
+    rightControls.style.display = 'flex';
+  });
+
+  function lobbyLoop() {
+    if (!gameActive) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawLobby();
+    }
+    requestAnimationFrame(lobbyLoop);
+  }
+  lobbyLoop();
 </script>
 </body>
 </html>
