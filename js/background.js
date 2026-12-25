@@ -12,7 +12,7 @@ function drawSchoolBackground() {
   ctx.fillRect(0, GROUND_Y, canvas.width, 4);
 
   const step = 360;
-  const shift = (bgOffset * 1.5) % step;
+  const shift = (frame * 3.5) % step;
 
   for (let x = -shift; x < canvas.width + step; x += step) {
     // Потолочная лампа
@@ -21,6 +21,7 @@ function drawSchoolBackground() {
     ctx.strokeStyle = '#d1ccc0';
     ctx.lineWidth = 2;
     ctx.strokeRect(x + 120, 12, 95, 14);
+
     // Двойное окно с видом на небо и деревья
     const wx = x + 20, wy = 65, ww = 135, wh = 165;
     ctx.fillStyle = '#dff9fb';
