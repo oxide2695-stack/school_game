@@ -230,19 +230,6 @@ function update() {
   scoreText.textContent = score;
 }
 
-function drawSchoolBackground() {
-  ctx.fillStyle = '#dff9fb'; ctx.fillRect(0, 0, canvas.width, GROUND_Y);
-  ctx.fillStyle = '#95afc0'; ctx.fillRect(0, GROUND_Y - 120, canvas.width, 120);
-  for (let x = -bgOffset; x < canvas.width + 180; x += 180) {
-    ctx.fillStyle = '#c7ecee'; ctx.fillRect(x + 20, 60, 90, 130);
-    ctx.strokeStyle = '#535c68'; ctx.lineWidth = 4; ctx.strokeRect(x + 20, 60, 90, 130);
-    ctx.fillStyle = '#686de0'; ctx.fillRect(x + 130, GROUND_Y - 165, 42, 165);
-    ctx.strokeStyle = '#30336b'; ctx.lineWidth = 2; ctx.strokeRect(x + 130, GROUND_Y - 165, 42, 165);
-  }
-  ctx.fillStyle = '#f6e58d'; ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-  ctx.fillStyle = '#f9ca24'; ctx.fillRect(0, GROUND_Y, canvas.width, 8);
-}
-
 
 function drawEntities() {
   for (const o of obstacles) {
@@ -280,6 +267,7 @@ function gameOver() {
 }
 
 </script>
+<script src="js/background.js"></script>
 <script src="js/characters.js"></script>
 <script>
   drawSchoolBackground();
@@ -287,4 +275,3 @@ function gameOver() {
 </script>
 </body>
 </html>
-
